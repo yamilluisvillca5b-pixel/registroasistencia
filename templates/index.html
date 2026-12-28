@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% block title %}Hoy{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">{{ date_label }}</p>
+    <h1>Tu jornada de hoy</h1>
+    <p class="subheading">Registra tu entrada, tus gastos y tu salida en un solo lugar.</p>
+  </div>
+  <div class="clock-card"><span>Hora local · La Paz</span><strong id="live-clock">{{ now.strftime('%H:%M:%S') }}</strong></div>
+</section>
+
+<section class="stats-grid">
+  <article class="stat-card accent-blue">
+    <span class="stat-label">Horas este mes</span>
+    <strong>{{ monthly_total }}</strong>
+    <small>Tiempo trabajado acumulado</small>
+  </article>
+  <article class="stat-card">
+    <span class="stat-label">Entrada de hoy</span>
+    <strong>{% if attendance and attendance.entry %}{{ attendance.entry.strftime('%H:%M') }}{% else %}--:--{% endif %}</strong>
+    <small>{% if attendance %}Registro iniciado{% else %}Aún no registraste entrada{% endif %}</small>
+  </article>
+  <article class="stat-card">
+    <span class="stat-label">Estado</span>
+    <strong class="status-text">{% if attendance and attendance.exit %}Finalizada{% elif attendance %}En curso{% else %}Sin iniciar{% endif %}</strong>
+    <small>Una entrada y una salida por día</small>
+  </article>
+</section>
+
+<section class="main-grid">
+  <article class="panel attendance-panel">
+    <div class="panel-heading">
+      <div><p class="eyebrow">ASISTENCIA</p><h2>Control de horario</h2></div>
+      {% if attendance and attendance.exit %}<span class="pill done">Completada</span>{% elif attendance %}<span class="pill active">En curso</span>{% else %}<span class="pill pending">Pendiente</span>{% endif %}
+    </div>
+    <div class="time-line">
+      <div><span class="time-dot entry-dot"></span><div><small>Entrada</small><strong>{% if attendance and attendance.entry %}{{ attendance.entry.strftime('%H:%M:%S') }}{% else %}Todavía no{% endif %}</strong></div></div>
+      <div class="line"></div>
+      <div><span class="time-dot exit-dot"></span><div><small>Salida</small><strong>{% if attendance and attendance.exit %}{{ attendance.exit.strftime('%H:%M:%S') }}{% else %}Todavía no{% endif %}</strong></div></div>
+    </div>
+    {% if not attendance %}
+      <form method="post" action="{{ url_for('register_entry') }}"><button class="button primary full" type="submit">Registrar entrada <span>→</span></button></form>
+      <p class="helper">La fecha y la hora se guardan automáticamente.</p>
+    {% elif not attendance.exit %}
+      <form method="post" action="{{ url_for('register_exit') }}" data-confirm="¿Confirmas que deseas registrar tu salida? Esta acción cierra la jornada de hoy.">
+        <button class="button dark full" type="submit">Registrar salida <span>→</span></button>
+      </form>
+      <p class="helper">Cuando marques salida calcularemos tus horas y minutos trabajados.</p>
+    {% else %}
+      <div class="completed-box"><span>✓</span><div><strong>Jornada finalizada</strong><small>Tiempo trabajado: {{ attendance.duration }}</small></div></div>
+    {% endif %}
+  </article>
+
+  <article class="panel expense-panel">
+    <div class="panel-heading"><div><p class="eyebrow">GASTOS DEL DÍA</p><h2>Agregar un gasto</h2></div><span class="icon-bubble">＋</span></div>
+    {% if attendance and not attendance.exit %}
+      <form method="post" action="{{ url_for('register_expense') }}" class="expense-form">
+        <label for="concept">Concepto</label>
+        <input id="concept" name="concept" list="saved-concepts" placeholder="Ej. Taxi, refresco..." maxlength="50" required>
+        <datalist id="saved-concepts">{% for item in concepts %}<option value="{{ item }}">{% endfor %}</datalist>
+        <label for="amount">Importe (Bs)</label>
+        <input id="amount" name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required>
+        <label for="note">Nota (opcional)</label>
+        <input id="note" name="note" maxlength="120" placeholder="Detalle del gasto">
+        <button class="button primary full" type="submit">Guardar gasto</button>
+        <p class="helper">Los conceptos nuevos se recordarán para la próxima vez.</p>
+      </form>
+    {% elif attendance and attendance.exit %}
+      <div class="empty-state"><span>✓</span><strong>Ya registraste tu salida</strong><p>Los gastos de esta jornada quedaron cerrados.</p></div>
+    {% else %}
+      <div class="empty-state"><span>＋</span><strong>Primero registra tu entrada</strong><p>Después podrás guardar tus gastos durante la jornada.</p></div>
+    {% endif %}
+  </article>
+</section>
+
+<section class="panel today-expenses">
+  <div class="panel-heading"><div><p class="eyebrow">MOVIMIENTOS</p><h2>Gastos registrados hoy</h2></div><span class="count-badge">{{ expenses|length }}</span></div>
+  {% if expenses %}
+    <div class="table-wrap"><table><thead><tr><th>Hora</th><th>Concepto</th><th>Importe</th><th>Tipo</th></tr></thead><tbody>
+    {% for expense in expenses %}<tr><td>{{ expense.time.strftime('%H:%M') if expense.time else '—' }}</td><td><strong>{{ expense.concept }}</strong></td><td>Bs {{ '%.2f'|format(expense.amount|float) }}</td><td>{% if expense.automatic %}<span class="tag automatic">Automático</span>{% else %}<span class="tag">Manual</span>{% endif %}</td></tr>{% endfor %}
+    </tbody></table></div>
+  {% else %}<div class="empty-inline">Todavía no hay gastos registrados hoy.</div>{% endif %}
+  <div class="rule-note"><span>ⓘ</span><p>Al registrar la salida, si trabajaste <strong>7 horas o más</strong>, se agregará un almuerzo de <strong>Bs 17</strong>. Si ya registraste manualmente un gasto llamado “Almuerzo”, no se duplicará.</p></div>
+</section>
+{% endblock %}

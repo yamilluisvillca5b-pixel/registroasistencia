@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}Historial{% endblock %}
+{% block content %}
+<section class="page-heading history-heading">
+  <div><p class="eyebrow">TUS REGISTROS</p><h1>Historial mensual</h1><p class="subheading">Consulta las jornadas y los gastos guardados en Excel.</p></div>
+  <form method="get" class="month-picker"><label for="mes">Seleccionar mes</label><input type="month" id="mes" name="mes" value="{{ month_value }}"><button class="button primary" type="submit">Ver</button></form>
+</section>
+<section class="stats-grid history-stats">
+  <article class="stat-card accent-blue"><span class="stat-label">Total trabajado</span><strong>{{ monthly_total }}</strong><small>En el mes seleccionado</small></article>
+  <article class="stat-card"><span class="stat-label">Jornadas registradas</span><strong>{{ days_count }}</strong><small>Entradas registradas</small></article>
+</section>
+<section class="panel">
+  <div class="panel-heading"><div><p class="eyebrow">ASISTENCIA</p><h2>Detalle de jornadas</h2></div></div>
+  {% if attendance_rows %}<div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Entrada</th><th>Salida</th><th>Tiempo trabajado</th></tr></thead><tbody>
+  {% for row in attendance_rows %}<tr><td>{{ row.date.strftime('%d/%m/%Y') }}</td><td>{{ row.entry.strftime('%H:%M') if row.entry else '—' }}</td><td>{{ row.exit.strftime('%H:%M') if row.exit else '—' }}</td><td><strong>{{ row.duration }}</strong></td></tr>{% endfor %}
+  </tbody></table></div>{% else %}<div class="empty-inline">No hay jornadas para este mes.</div>{% endif %}
+</section>
+<section class="panel history-expenses">
+  <div class="panel-heading"><div><p class="eyebrow">GASTOS</p><h2>Detalle de gastos</h2></div></div>
+  {% if expenses %}<div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Hora</th><th>Concepto</th><th>Importe</th><th>Tipo</th></tr></thead><tbody>
+  {% for item in expenses %}<tr><td>{{ item.date.strftime('%d/%m/%Y') }}</td><td>{{ item.time.strftime('%H:%M') if item.time else '—' }}</td><td><strong>{{ item.concept }}</strong></td><td>Bs {{ '%.2f'|format(item.amount|float) }}</td><td>{% if item.automatic %}<span class="tag automatic">Automático</span>{% else %}<span class="tag">Manual</span>{% endif %}</td></tr>{% endfor %}
+  </tbody></table></div>{% else %}<div class="empty-inline">No hay gastos para este mes.</div>{% endif %}
+</section>
+{% endblock %}
